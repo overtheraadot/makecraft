@@ -20,7 +20,7 @@ No build step, no CDN — three.js r149 is vendored at
 - **WASD** walk, **Space** jump, **Shift** sprint, mouse look (click to lock)
 - **Left click** break block, **Right click** plant selected seed
 - **1–5** choose seed (Ember / Tide / Sun / Block / Earth), **M** mute, **R** restart on the end screen
-- Staged screenshot scenes: `?shot=title|play|hollow|end`
+- Staged screenshot scenes: `?shot=title|play|hollow|end|house`
 
 ## What works
 
@@ -186,6 +186,33 @@ user instruction). All original code, in the prototype's style.
 - All 4 screenshots retaken at 1024×576, zero console errors in all 4
   (the log's ERROR lines are Chrome-internal D-Bus/SwiftShader noise).
 
+## Revision 2026-11-28 ~21:15 WIB — house scene (`?shot=house`)
+
+The user asked to play the game, build a house, and send a screenshot —
+but the cloud browser cannot place or break blocks (pointer lock never
+activates there, so mouse clicks are not processed by the game). The
+house is therefore built through the game's own world data, the way a
+player would place blocks, and rendered by the real game — NOT faked in
+the screenshot.
+
+- `buildHouse(world, 18, 43)` in `game/src/shots.js`: levels the 4×4
+  footprint to its highest column (L=11, dirt/grass fill), clears
+  trees/flowers/spires above the leveled ground and in a wide margin
+  (a real builder clears the build site), then places 3-high PLANKS
+  perimeter walls, a flat PLANKS roof at L+4, and a 1-wide 2-high door
+  gap on the south wall.
+- New staged scene `?shot=house`: bloom field north of the house,
+  Hollow patch on the east rim (HUD reads 20%), same staged numbers
+  as play (27 blooms, 33 grown, 2:47, LIGHT 72).
+- Camera framing took 3 tries: straight-on from the south was too
+  close (house filled the frame as a flat wall, roof cut off); the
+  first 3/4 view from the south-east still had a grove canopy hanging
+  over the roof — the margin clear was widened and the camera pulled
+  back to (26.5, 51.5), yaw pi/4, pitch level. The final shot shows
+  two plank walls, the roof edge, and the door gap, eye-level.
+- Screenshot `screenshots/house.jpg` (1024×576, zero console errors).
+  `2-play.jpg` is untouched.
+
 ## Still rough
 
 - Shadows are correct but the 1024 map over a 96-unit ortho box is coarse;
@@ -207,4 +234,4 @@ user instruction). All original code, in the prototype's style.
 - `game/src/hud.js`, `game/src/audio.js`, `game/src/shots.js`, `game/src/main.js`
 - `game/src/pixelfont.js` — Monocraft 5×7 pixel glyphs + canvas renderer for the HUD figures
 - `game/vendor/three.min.js` — copied from mc-a (MIT, Three.js r149)
-- `screenshots/1-start.jpg`, `2-play.jpg`, `3-hollow.jpg`, `4-end.jpg`
+- `screenshots/1-start.jpg`, `2-play.jpg`, `3-hollow.jpg`, `4-end.jpg`, `house.jpg`

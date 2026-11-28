@@ -2,7 +2,7 @@
 // believable mid-run garden deterministically instead of timing a live
 // playthrough. The game is frozen so the staged numbers hold still.
 
-import { BLOOM, EMBER, TIDE, SUN, LOG, LEAVES, GRASS, isBloomBlock } from './blocks.js';
+import { BLOOM, EMBER, TIDE, SUN, LOG, LEAVES, GRASS, PLANKS, DIRT, AIR, FLOWER_RED, FLOWER_YELLOW, CRYSTAL, STONE, isBloomBlock } from './blocks.js';
 import { SX, SZ, SEA } from './world.js';
 import { mulberry32 } from './noise.js';
 
@@ -41,6 +41,59 @@ function hollowPatch(world, test) {
       world.hollowify(x, z, 3);
     }
   }
+}
+
+// A small plank house, built from the game's own block data (world.set) —
+// the way a player would place blocks. The cloud browser can't click
+// (pointer lock never activates there), so the house is placed through
+// the world instead of by mouse. 4 wide, 3-high plank walls, flat plank
+// roof, 1-block door gap on the south side. Returns the leveled ground Y.
+function buildHouse(world, x0, z0) {
+  // Level the 4x4 footprint to its highest column.
+  let L = 0;
+  for (let x = x0; x <= x0 + 3; x++)
+    for (let z = z0; z <= z0 + 3; z++) L = Math.max(L, world.heightAt(x, z));
+  for (let x = x0; x <= x0 + 3; x++) {
+    for (let z = z0; z <= z0 + 3; z++) {
+      const h = world.heightAt(x, z);
+      for (let y = h + 1; y <= L; y++) world.set(x, y, z, y === L ? GRASS : DIRT);
+      if (h < L) world.set(x, h, z, DIRT); // old top becomes subsoil
+      // Clear everything above the leveled ground (trees, flowers, spires).
+      for (let y = L + 1; y <= L + 9; y++) world.set(x, y, z, AIR);
+    }
+  }
+  // Chop trees/flowers/spires in a wide margin so nothing overhangs
+  // the roof or the sightline: a real builder clears the build site.
+  // (The first version cleared only 2 blocks and a grove east of the
+  // house still hung its canopy over the roof from the camera's side.)
+  for (let x = x0 - 3; x <= x0 + 9; x++) {
+    for (let z = z0 - 3; z <= z0 + 9; z++) {
+      if (x >= x0 && x <= x0 + 3 && z >= z0 && z <= z0 + 3) continue;
+      const g = world.heightAt(x, z);
+      for (let y = g + 1; y <= g + 9; y++) {
+        const b = world.get(x, y, z);
+        if (b === LOG || b === LEAVES || b === FLOWER_RED || b === FLOWER_YELLOW || b === CRYSTAL || b === STONE) world.set(x, y, z, AIR);
+      }
+    }
+  }
+  // Walls: perimeter, 3 high.
+  for (let y = L + 1; y <= L + 3; y++) {
+    for (let x = x0; x <= x0 + 3; x++) {
+      world.set(x, y, z0, PLANKS); // north wall
+      world.set(x, y, z0 + 3, PLANKS); // south wall
+    }
+    for (let z = z0; z <= z0 + 3; z++) {
+      world.set(x0, y, z, PLANKS); // west wall
+      world.set(x0 + 3, y, z, PLANKS); // east wall
+    }
+  }
+  // Door gap: 1 wide, 2 high, south wall, one off centre.
+  world.set(x0 + 1, L + 1, z0 + 3, AIR);
+  world.set(x0 + 1, L + 2, z0 + 3, AIR);
+  // Flat roof.
+  for (let x = x0; x <= x0 + 3; x++)
+    for (let z = z0; z <= z0 + 3; z++) world.set(x, L + 4, z, PLANKS);
+  return L;
 }
 
 function pose(player, x, y, z, yaw, pitch) {
@@ -231,6 +284,33 @@ export function stageShot(name, api) {
     const spot = pickEyeSpot(world, [-0.85, -0.5, -0.3, -1.1, -0.65], -0.12);
     pose(game.player, spot.x, spot.y, spot.z, spot.yaw, -0.12);
     game.player.bob = 0.4;
+  }
+
+  if (name === 'house') {
+    game.phase = 'play';
+    hud.showHud(true);
+    hud.showTitle(false);
+    hud.hideEnd();
+    // Bloom field north of the house so blooms read behind it.
+    makeField(world, garden, 24, 42, 28, 40, 0.07, ['block', 'block', 'tide', 'sun', 'ember'], rng);
+    hollowPatch(world, (x, z) => x >= 46 && z >= 10 && z <= 52);
+    const L = buildHouse(world, 18, 43);
+    game.grown = garden.blooms.size + 6;
+    game.bloom = garden.blooms.size;
+    game.timeLeft = 167;
+    game.elapsed = 73;
+    game.light = 72;
+    // Eye-level 3/4 view from the south-east so two walls and the roof
+    // edge read: house centre (19.5, 44.5), camera on clear ground at
+    // (26.5, 51.5) — ground 10 there, eye ~12.6, yaw pi/4 looks
+    // north-west at the house, pitch level. Straight-on from the south
+    // was too close: the house filled the frame as a flat wall and the
+    // roof was cut off; the first 3/4 attempt still had a grove canopy
+    // hanging over the roof, now cleared.
+    const camGround = world.heightAt(26, 51);
+    pose(game.player, 26.5, camGround + 1.02, 51.5, Math.PI / 4, 0);
+    game.player.bob = 0.4;
+    void L;
   }
 
   if (name === 'hollow') {
