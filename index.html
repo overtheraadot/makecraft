@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MAKECRAFT — a voxel garden (prototype)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<div id="hud" class="hud is-hidden">
+  <div class="hud-top">
+    <section class="panel panel--bloom">
+      <div class="panel-label">MAKECRAFT</div>
+      <div class="panel-figure"><span id="bloom-count">0</span><span class="den">/120</span></div>
+      <div class="bar"><i id="bloom-bar"></i></div>
+      <div class="panel-sub"><span id="grown-count">0</span> seeds grown</div>
+    </section>
+
+    <div class="timer-block">
+      <div id="timer">4:00</div>
+      <div class="timer-label">until dusk</div>
+    </div>
+
+    <div class="hud-right">
+      <section class="panel panel--threat">
+        <div class="panel-label">THE HOLLOW</div>
+        <div class="panel-figure"><span id="hollow-pct">0</span><span class="den">%</span></div>
+        <div class="bar bar--hollow"><i id="hollow-bar"></i></div>
+        <div class="panel-sub">takes the island below</div>
+      </section>
+      <section class="panel panel--light">
+        <div class="panel-label">LIGHT</div>
+        <div class="panel-figure"><span id="light-level">0</span><span class="den">/100</span></div>
+        <div class="bar bar--light"><i id="light-bar"></i></div>
+        <div class="panel-sub" id="light-note">growth ×1.0</div>
+      </section>
+    </div>
+  </div>
+
+  <div id="crosshair" aria-hidden="true"></div>
+  <div id="toast" class="toast"></div>
+  <div id="hollow-warning" class="hollow-warning">THE HOLLOW IS TAKING ROOT</div>
+
+  <div class="hotbar" id="hotbar">
+    <div class="slot" data-slot="0"><span class="key">1</span><i class="chip chip--ember"></i><span class="slot-name">Ember</span><b class="count" id="count-0">0</b></div>
+    <div class="slot" data-slot="1"><span class="key">2</span><i class="chip chip--tide"></i><span class="slot-name">Tide</span><b class="count" id="count-1">0</b></div>
+    <div class="slot" data-slot="2"><span class="key">3</span><i class="chip chip--sun"></i><span class="slot-name">Sun</span><b class="count" id="count-2">0</b></div>
+    <div class="slot" data-slot="3"><span class="key">4</span><i class="chip chip--block"></i><span class="slot-name">Block</span><b class="count" id="count-3">0</b></div>
+    <div class="slot slot--earth" data-slot="4"><span class="key">5</span><i class="chip chip--earth"></i><span class="slot-name">Earth</span><b class="count" id="count-4">0</b></div>
+  </div>
+
+  <div class="help-line">
+    <span><b>WASD</b> walk</span>
+    <span><b>SPACE</b> jump</span>
+    <span><b>LMB</b> break</span>
+    <span><b>RMB</b> plant</span>
+    <span><b>1–5</b> seed</span>
+    <span><b>M</b> sound</span>
+  </div>
+</div>
+
+<div id="title" class="screen screen--title">
+  <div class="title-inner">
+    <p class="eyebrow">a voxel garden with a twist</p>
+    <h1>MAKECRAFT</h1>
+    <p class="tagline">The island is dying. Plant what grows from the dark.</p>
+
+    <div class="rule-grid">
+      <div class="rule">
+        <h2>Grow</h2>
+        <p>Plant a seed on soil and it swells into a glowing block. Every bloom counts — reach <b>120 BLOOM</b> before the timer runs out.</p>
+      </div>
+      <div class="rule">
+        <h2>Feed the light</h2>
+        <p>Sun seeds pour light into the sky. High <b>LIGHT</b> grows seeds faster and slows THE HOLLOW. Buried sunstone raises it for good.</p>
+      </div>
+      <div class="rule">
+        <h2>Hold the line</h2>
+        <p>THE HOLLOW creeps in from the rim and eats the island. Blooms are walls it cannot cross; Ember blooms burn it back. At <b>60%</b> it takes you.</p>
+      </div>
+    </div>
+
+    <div class="seed-legend">
+      <span><i class="chip chip--ember"></i> Ember — burns away the Hollow</span>
+      <span><i class="chip chip--tide"></i> Tide — quick to grow</span>
+      <span><i class="chip chip--sun"></i> Sun — raises LIGHT</span>
+      <span><i class="chip chip--block"></i> Block — sturdy, holds ground</span>
+    </div>
+
+    <button id="start-button" class="big-button" type="button">PLANT THE FIRST SEED</button>
+
+    <p class="controls-note">WASD walk · Space jump · Mouse look · Left click break · Right click plant · 1–5 choose seed · M mute</p>
+  </div>
+</div>
+
+<div id="end" class="screen screen--end is-hidden">
+  <div class="end-inner">
+    <p class="eyebrow" id="end-eyebrow">the garden speaks</p>
+    <h1 id="end-title">BLOOM</h1>
+    <p class="tagline" id="end-reason"></p>
+    <div class="stats">
+      <div><span id="end-bloom">0</span><small>BLOOM</small></div>
+      <div><span id="end-grown">0</span><small>seeds grown</small></div>
+      <div><span id="end-hollow">0%</span><small>THE HOLLOW</small></div>
+      <div><span id="end-time">0:00</span><small>on the clock</small></div>
+    </div>
+    <button id="restart-button" class="big-button" type="button">GROW AGAIN</button>
+    <p class="controls-note">or press R</p>
+  </div>
+</div>
+
+<div id="pause" class="screen screen--pause is-hidden">
+  <div class="pause-inner">
+    <p class="eyebrow">the garden waits</p>
+    <h1>PAUSED</h1>
+    <button id="resume-button" class="big-button" type="button">RETURN TO THE GARDEN</button>
+    <p class="controls-note">Esc releases the mouse · click to resume</p>
+  </div>
+</div>
+
+<script src="game/vendor/three.min.js"></script>
+<script type="module" src="game/src/main.js"></script>
+</body>
+</html>
